@@ -1,6 +1,6 @@
 # Workshop 6 — Plateforme Wazuh et agent
 
-**Membre :** Lhoussaine Ouzziki
+**Membre :** Lhoussaine Ouzziki /
 **Rôle :** plateforme, services Docker et agent partagé  
 **Périmètre :** ce document couvre la plateforme et l’agent. La détection des menaces et l’analyse des CVE sont prévues séparément dans les contributions de Zineb et Hasna ; leur réalisation reste à confirmer.
 
