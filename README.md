@@ -61,7 +61,7 @@ Lors d’une vérification antérieure, la machine supervisée utilisait Ubuntu 
 
 La capture suivante montre les trois conteneurs du projet `wazuh-solo` dans Docker Desktop, avec un indicateur vert au moment de la capture. Les conteneurs venaient de démarrer ; le pourcentage CPU est une mesure ponctuelle et ne permet pas de conclure à une consommation durable. Un conteneur en cours d’exécution ne garantit pas à lui seul que le service est entièrement prêt.
 
-![Conteneurs Wazuh dans Docker Desktop](screenshots/01-docker-services.png)
+![Conteneurs Wazuh dans Docker Desktop](workshop6-platform-lhoussaine/screenshots/01-docker-services.png)
 
 Depuis le dossier de l’installation existante, la commande suivante permet de vérifier l’état actuel des services :
 
@@ -74,15 +74,15 @@ docker compose -p wazuh-solo ps
 
 La capture suivante, réalisée lors d’une séance précédente, montre le dashboard Threat Hunting accessible. Elle n’établit pas son état actuel :
 
-![Dashboard Wazuh — capture historique](screenshots/02-wazuh-dashboard.png)
+![Dashboard Wazuh — capture historique](workshop6-platform-lhoussaine/screenshots/02-wazuh-dashboard.png)
 
 Lors de cette séance précédente, l’agent `cible-ssh-01` apparaissait actif. La capture atteste de son état **au moment de sa réalisation**, pas nécessairement aujourd’hui :
 
-![Agent actif — capture historique](screenshots/03-agent-active.png)
+![Agent actif — capture historique](workshop6-platform-lhoussaine/screenshots/03-agent-active.png)
 
 La vue générale présente les informations de l’agent. La publication du nom d’hôte et du numéro de série partiel visibles sur cette capture a été acceptée par le propriétaire :
 
-![Vue générale de l’agent — capture historique](screenshots/04-agent-overview.png)
+![Vue générale de l’agent — capture historique](workshop6-platform-lhoussaine/screenshots/04-agent-overview.png)
 
 Pour vérifier l’état actuel depuis le manager, si Docker et le conteneur sont disponibles :
 
