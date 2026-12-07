@@ -90,22 +90,8 @@ Pour vérifier l’état actuel depuis le manager, si Docker et le conteneur son
 docker exec wazuh-solo-wazuh.manager-1 /var/ossec/bin/agent_control -lc
 ```
 
-## 7. Ressources et précautions
 
-Le stockage de l’hôte a déjà été presque plein ; son espace libre actuel doit être vérifié avant de démarrer ou de poursuivre le lab. Il n’est pas nécessaire de publier une capture de ce contrôle :
-
-```bash
-df -h /
-```
-
-Si l’espace est insuffisant ou diminue rapidement, arrêter l’activité et examiner la situation avec le propriétaire. Le démarrage de Docker Desktop peut relancer automatiquement des conteneurs existants. Ne pas supprimer les volumes, clés, données ou fichiers Docker, ni exécuter de nettoyage destructif sans examen et autorisation. Les éventuelles sauvegardes Compose peuvent contenir des secrets et ne doivent pas être publiées.
-
-Les captures sont revues avant publication ; aucun mot de passe ou clé ne doit figurer dans le dépôt.
-
-## 8. Conclusion
+## 7. Conclusion
 
 Les preuves présentées montrent les composants Docker et documentent une séance antérieure pendant laquelle le dashboard et l’agent étaient accessibles. L’état actuel, les versions et les ressources doivent être confirmés lors d’une nouvelle séance. La détection SSH et l’étude CVE sont prévues dans les contributions séparées de Zineb et Hasna.
 
-## Référence
-
-- [Déploiement Wazuh avec Docker](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html)
