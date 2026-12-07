@@ -42,7 +42,7 @@ Les deux outils sont complémentaires. Semgrep est léger, sans serveur, et adap
 
 ## Captures
 
-![Résumé du projet](workshop2/sonarqube/screenshots/01-resume-projet.jpeg)
-![Overview sécurité](workshop2/sonarqube/screenshots/02-overview-securite.jpeg)
-![Issue eval captcha](workshop2/sonarqube/screenshots/03-issue-eval-captcha.jpeg)
-![Liste des issues](workshop2/sonarqube/screenshots/04-liste-issues-severite.jpeg)
+![Résumé du projet](sonarqube/screenshots/01-resume-projet.jpeg)
+![Overview sécurité](sonarqube/screenshots/02-overview-securite.jpeg)
+![Issue eval captcha](sonarqube/screenshots/03-issue-eval-captcha.jpeg)
+![Liste des issues](sonarqube/screenshots/04-liste-issues-severite.jpeg)
