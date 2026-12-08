@@ -35,7 +35,7 @@ L'équipe utilise un seul lab : une installation Wazuh existante sur le Linux de
 
 Cette fiche décrit ce que la règle peut détecter. Elle ne prouve pas qu'une attaque a eu lieu.
 
-![Fiche de la règle 5710 dans Wazuh — capture de Lhoussaine, 6 déc. 2026](screenshots/01-ssh-rule-details.png)
+![Fiche de la règle 5710 dans Wazuh — capture de Lhoussaine, 6 déc. 2026](/workshop6-zineb/screenshots/01-ssh-rule-details.png)
 
 ## 4. Simulated SSH alert
 
@@ -53,11 +53,11 @@ La capture 02 montre une alerte de la règle **5710** :
 | Message (`full_log`) | `Invalid user workshop6-simulation from 192.0.2.50 port 57238 [WORKSHOP6 TEST]` |
 | Date du journal | 6 déc. 2026, 17:36:27 |
 
-![Détails de l'alerte 5710 — capture de Lhoussaine](screenshots/02-ssh-alert-details.png)
+![Détails de l'alerte 5710 — capture de Lhoussaine](/workshop6-zineb/screenshots/02-ssh-alert-details.png)
 
 La capture 05 est la suite du même document d'alerte (horodatage 6 déc. 2026, 17:36:29). Elle montre les champs MITRE : **T1110.001** et **T1021.004**, tactiques *Credential Access* et *Lateral Movement*, techniques *Password Guessing* et *SSH*. Une association MITRE aide à classer l'événement ; elle ne prouve pas à elle seule qu'une technique malveillante a été exécutée.
 
-![Champs MITRE de l'alerte 5710 — capture de Lhoussaine](screenshots/05-rule-and-mitre.png)
+![Champs MITRE de l'alerte 5710 — capture de Lhoussaine](/workshop6-zineb/screenshots/05-rule-and-mitre.png)
 
 ### Alerte de corrélation 5712 (niveau 10)
 
@@ -71,7 +71,7 @@ La capture 03 montre une alerte de la règle **5712**, de niveau **10** :
 
 Cette alerte regroupe des messages répétés du test. Elle date d'un **essai différent** de l'alerte 5710 des captures 02 et 05 (heure et numéro de processus différents). Les deux alertes ne se suivent donc pas dans une même série.
 
-![Alerte de corrélation 5712 — capture de Lhoussaine](screenshots/03-ssh-correlation.png)
+![Alerte de corrélation 5712 — capture de Lhoussaine](/workshop6-zineb/screenshots/03-ssh-correlation.png)
 
 **Ces événements sont simulés.** Ils ne prouvent pas une attaque réelle.
 
@@ -88,7 +88,7 @@ Cette commande consulte un journal et ne modifie rien. La capture ne montre pas 
 
 Un `sudo` légitime ne prouve pas une attaque ni une élévation de privilèges malveillante. Pour le qualifier, il faut regarder la commande, l'utilisateur et le contexte. Ici, les captures montrent un utilisateur du poste qui consulte un journal du lab.
 
-![Événement sudo (règle 5402) — capture de Lhoussaine](screenshots/04-sudo-event.png)
+![Événement sudo (règle 5402) — capture de Lhoussaine](/workshop6-zineb/screenshots/04-sudo-event.png)
 
 ## 6. Results and limitations
 
