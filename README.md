@@ -1,162 +1,138 @@
-# Workshops DevSecOps — Group 8
+# Workshop 6 — Threat Detection
 
-**Groupe 8** — Ouzziki Lhoussaine · Hasna elhassani · Zineb Hajaj 
-**Dépôt :** https://github.com/ZinebHajaj/workshops-groupe8
+**Auteure du document :** Zineb (Membre 2, détection des menaces)
+**Lab :** installation Wazuh existante de Lhoussaine, agent Linux partagé `cible-ssh-01`
 
----
+> **Origine des preuves :** les tests et les captures de ce dossier ont été réalisés par **Lhoussaine** lors d'une séance antérieure, le **6 décembre 2026**. Zineb a rédigé l'analyse à partir de ces preuves. Elle n'a pas exécuté ces tests et n'a pas pris ces captures. Les captures sont historiques : elles ne montrent pas l'état actuel du lab.
 
-# Workshop 6 — Supervision, détection et réponse avec Wazuh
+## 1. Objective
 
-Une application qu'on n'observe pas ne se défend pas. Ce workshop installe la brique qui manquait aux
-précédents : après avoir cherché des failles dans le code (workshop 3), attaqué l'application (workshop
-4) puis scanné les dépendances et les images (workshop 5), il restait à répondre à une question :
-**que se passe-t-il sur nos machines en ce moment, et comment le savons-nous ?**
+Ce travail explique comment Wazuh détecte des événements SSH suspects et collecte une activité `sudo`, puis comment qualifier ces alertes dans leur contexte.
 
-Wazuh est une plateforme de détection d'intrusion et de supervision de sécurité, entièrement libre. Elle
-collecte les journaux des machines surveillées, les analyse à l'aide de règles, et remonte les
-événements anormaux dans une interface de recherche.
+L'équipe utilise un seul lab : une installation Wazuh existante sur le Linux de Lhoussaine et un agent partagé, `cible-ssh-01`. Aucune nouvelle machine virtuelle n'est utilisée. Dans l'équipe, Lhoussaine s'occupe de la plateforme et de l'agent, Zineb de la détection des menaces, et Hasna des CVE et de la réponse.
 
-Le fil directeur du workshop tient en une phrase : **un événement n'est pas une alerte, et une alerte
-n'est pas un incident.** Tout l'exercice consiste à distinguer les trois, puis à mesurer le temps qu'on
-met à passer de l'un à l'autre.
+## 2. Scenario and authorization
 
-## Les trois volets
+**Scénario.** Le scénario SSH est **fictif**. Il repose sur des lignes de journal écrites pour un test, avec un utilisateur inexistant (`workshop6-simulation`), l'adresse source `192.0.2.50` (adresse réservée à la documentation) et le marqueur `[WORKSHOP6 TEST]`. Aucune vraie tentative de connexion SSH n'est affirmée dans ce document.
 
-| Volet | Auteur | Branche | Statut | Dossier |
-|---|---|---|---|---|
-| 1. Plateforme | Lhoussaine | `workshop6-wazuh-plateforme-lhoussaine` | ✅ terminé | [`docs/workshop6/plateforme/`](docs/workshop6/plateforme/README.md) |
-| 2. Détection | Hasna | `workshop6-wazuh-detection-hasna` | ⏳ en cours | [`docs/workshop6/detection/`](docs/workshop6/detection/) |
-| 3. Réponse et mesure | Zineb | `workshop6-wazuh-reponse-zineb` | ⏳ en cours | [`docs/workshop6/reponse/`](docs/workshop6/reponse/) |
+**Périmètre.** Le test concerne uniquement l'agent `cible-ssh-01` du lab de Lhoussaine, qui est le propriétaire du poste. Les événements ont été collectés par le manager `wazuh.manager` (source `journald`).
 
-Chaque volet dépend du précédent : la détection a besoin d'un agent actif pour produire des alertes, et
-la mesure a besoin d'alertes pour calculer des durées. **L'ordre de fusion suit cette chaîne.**
+**Autorisation et limites des preuves.** Avant un test live, il est recommandé de vérifier les réponses automatiques (Active Response) et d'obtenir l'accord du propriétaire. Les captures disponibles ne montrent pas cette vérification, donc ce document ne peut pas l'affirmer. Lhoussaine a donné son accord pour que ses captures soient réutilisées avec attribution.
 
-![Du journal brut à l'incident : les trois volets](docs/workshop6/screenshots/schema-fil-rouge.svg)
+## 3. Rule testing
 
-## Architecture déployée
+**`wazuh-logtest` n'a pas été utilisé dans les preuves de ce dossier.** Aucune capture ne montre la sortie de cet outil, et ce document ne prétend donc pas qu'un test logtest a été fait.
 
-Quatre composants, dont trois tournent dans des conteneurs Docker sur une seule machine :
+`wazuh-logtest` sert à vérifier comment les décodeurs et les règles interprètent des lignes de test. Il ne crée **pas à lui seul** une alerte indexée dans le dashboard : une alerte indexée apparaît dans **Threat Hunting → Events** seulement quand l'événement passe par le circuit normal de collecte.
 
-- **l'agent** est installé sur la machine surveillée. Il lit ses journaux et les transmet au manager ;
-- **le manager** reçoit ces journaux, les décode, applique les règles de détection et produit des
-  alertes ;
-- **l'indexer** stocke les alertes, les inventaires et les résultats du scanneur de vulnérabilités —
-  c'est la base de données de la plateforme ;
-- **le dashboard** est l'interface web : on y cherche, on filtre, on visualise.
+**Règle réellement observée : 5710.** La capture 01 est la fiche de la règle dans la page **Rules** du dashboard (ce n'est pas une sortie logtest). Elle indique :
 
-![Architecture de la plateforme Wazuh 4.14.10](docs/workshop6/screenshots/schema-architecture.svg)
+- description : « sshd: Attempt to login using a non-existent user » ;
+- niveau : **5** ;
+- fichier : `0095-sshd_rules.xml` ;
+- condition de correspondance : `illegal user|invalid user` ;
+- techniques MITRE affichées : Password Guessing et SSH.
 
-Deux ports méritent d'être retenus. **1515** sert une seule fois, à l'enrôlement de l'agent : c'est la
-porte d'entrée administrative. **1514** sert ensuite en permanence, pour les données. Confondre les deux
-est l'erreur la plus fréquente — et c'est exactement ce qui a bloqué ce déploiement au premier essai
-(voir les incidents plus bas).
+Cette fiche décrit ce que la règle peut détecter. Elle ne prouve pas qu'une attaque a eu lieu.
 
-## Versions et reproductibilité
+![Fiche de la règle 5710 dans Wazuh — capture de Lhoussaine, 6 déc. 2026](screenshots/01-ssh-rule-details.png)
 
-| Composant | Version | Identifié par |
-|---|---|---|
-| manager | 4.14.10 | `sha256:eabfa7ee…fa21517` |
-| indexer | 4.14.10 | `sha256:1d2aeadb…eb629ea` |
-| dashboard | 4.14.10 | `sha256:4d48be72…abda95a` |
-| agent | 4.14.10 | paquet `.deb` 4.14.10-1 |
+## 4. Simulated SSH alert
 
-Le dépôt `wazuh-docker` est épinglé au tag **`v4.14.10`** (commit `76ddb88b`). Ce n'est pas un détail :
-le clone par défaut récupère la branche `main`, qui contenait alors la version **5.0.0-rc2**, une
-*release candidate*. La stack démarrait, mais l'arborescence `/var/ossec` avait disparu et aucune
-commande du cours ne fonctionnait plus. Le détail complet est dans
-[`01-versions.txt`](docs/workshop6/plateforme/01-versions.txt).
+### Alerte 5710 (niveau 5)
 
-## Chronologie du déploiement
+La capture 02 montre une alerte de la règle **5710** :
 
-![Chronologie du déploiement](docs/workshop6/screenshots/chronologie-deploiement.svg)
-
-Le déploiement complet tient en une heure et demie. L'écart entre le démarrage des services et
-l'enrôlement de l'agent correspond à la bascule de version et à la purge d'un agent trop ancien.
-
-## Preuves du volet plateforme
-
-| Les trois services tournent | L'agent est enrôlé et actif |
+| Champ | Valeur observée |
 |---|---|
-| ![Trois services Wazuh 4.14.10](docs/workshop6/screenshots/wazuh-02.png) | ![Agent cible-ssh-01 actif](docs/workshop6/screenshots/wazuh-04.png) |
+| Agent | `cible-ssh-01` (id 001) |
+| Règle | 5710, niveau 5 — « sshd: Attempt to login using a non-existent user » |
+| Adresse source | `192.0.2.50` |
+| Port source | `57238` |
+| Utilisateur visé | `workshop6-simulation` |
+| Message (`full_log`) | `Invalid user workshop6-simulation from 192.0.2.50 port 57238 [WORKSHOP6 TEST]` |
+| Date du journal | 6 déc. 2026, 17:36:27 |
 
-| Les événements remontent, avec leurs règles | La fiche de l'agent |
+![Détails de l'alerte 5710 — capture de Lhoussaine](screenshots/02-ssh-alert-details.png)
+
+La capture 05 est la suite du même document d'alerte (horodatage 6 déc. 2026, 17:36:29). Elle montre les champs MITRE : **T1110.001** et **T1021.004**, tactiques *Credential Access* et *Lateral Movement*, techniques *Password Guessing* et *SSH*. Une association MITRE aide à classer l'événement ; elle ne prouve pas à elle seule qu'une technique malveillante a été exécutée.
+
+![Champs MITRE de l'alerte 5710 — capture de Lhoussaine](screenshots/05-rule-and-mitre.png)
+
+### Alerte de corrélation 5712 (niveau 10)
+
+La capture 03 montre une alerte de la règle **5712**, de niveau **10** :
+
+- description : « sshd: brute force trying to get access to the system. Non existent user. » ;
+- agent `cible-ssh-01`, adresse source `192.0.2.50`, utilisateur `workshop6-simulation` ;
+- `rule.frequency` égal à **8** ;
+- le champ `previous_output` contient plusieurs lignes précédentes portant le marqueur `[WORKSHOP6 TEST]` ;
+- date du journal : 6 déc. 2026, 17:44:12.
+
+Cette alerte regroupe des messages répétés du test. Elle date d'un **essai différent** de l'alerte 5710 des captures 02 et 05 (heure et numéro de processus différents). Les deux alertes ne se suivent donc pas dans une même série.
+
+![Alerte de corrélation 5712 — capture de Lhoussaine](screenshots/03-ssh-correlation.png)
+
+**Ces événements sont simulés.** Ils ne prouvent pas une attaque réelle.
+
+## 5. Sudo event
+
+La capture 04 montre une alerte de la règle **5402** (« Successful sudo to ROOT executed. »), du 6 déc. 2026 à 17:27 :
+
+- utilisateur : `ouzziki`, devenu `root` via `sudo` ;
+- terminal : `/dev/pts/0` ;
+- commande affichée : `/usr/bin/tail -n 100 /var/ossec/logs/ossec.log` ;
+- commentaire du décodeur : « First time user executed the sudo command ».
+
+Cette commande consulte un journal et ne modifie rien. La capture ne montre pas la commande `/usr/bin/id` : la commande réellement visible est `tail`.
+
+Un `sudo` légitime ne prouve pas une attaque ni une élévation de privilèges malveillante. Pour le qualifier, il faut regarder la commande, l'utilisateur et le contexte. Ici, les captures montrent un utilisateur du poste qui consulte un journal du lab.
+
+![Événement sudo (règle 5402) — capture de Lhoussaine](screenshots/04-sudo-event.png)
+
+## 6. Results and limitations
+
+**Captures et attribution.** Toutes les captures ont été réalisées par Lhoussaine le 6 décembre 2026 sur son poste, et réutilisées ici avec son accord.
+
+| Fichier | Contenu |
 |---|---|
-| ![Événements horodatés de l'agent](docs/workshop6/screenshots/wazuh-06.png) | ![Fiche détaillée de l'agent](docs/workshop6/screenshots/wazuh-05.png) |
+| `01-ssh-rule-details.png` | Fiche de la règle 5710 |
+| `02-ssh-alert-details.png` | Alerte 5710 |
+| `03-ssh-correlation.png` | Alerte de corrélation 5712 |
+| `04-sudo-event.png` | Événement sudo 5402 (`tail`) |
+| `05-rule-and-mitre.png` | Champs MITRE de l'alerte 5710 |
 
-Ces captures disent trois choses précises. La première : les trois services sont `Up` avec la même
-version — un décalage de version entre manager et indexer suffirait à tout casser. La deuxième :
-l'agent porte l'identifiant `001`, le statut `active`, et le manager connaît son adresse et sa date de
-dernière connexion. La troisième : les événements ne sont pas « des lignes » indifférenciées, ils sont
-rattachés à des règles nommées — `5710` (tentative avec un utilisateur inexistant), `5503` (échec
-d'authentification PAM), `2502` (mot de passe manqué plus d'une fois, niveau 10).
+**Résultats observés.**
+- Wazuh a détecté des lignes SSH simulées (règle 5710) et les a corrélées (règle 5712, niveau 10).
+- Wazuh a collecté une commande `sudo` légitime (règle 5402).
 
-## Ce que la plateforme a détecté d'elle-même
+**Limites.**
+- Les preuves sont **historiques** et viennent de Lhoussaine : Zineb n'a pas exécuté de test.
+- Aucune sortie `wazuh-logtest` n'est disponible.
+- Rien ne montre la vérification des réponses automatiques avant le test.
+- Les alertes 5710 et 5712 proviennent de deux essais différents.
+- Les captures n'indiquent ni l'état actuel de l'agent, ni la configuration actuelle du lab.
+- Les captures contiennent le nom de machine `ouzziki-HP`, l'utilisateur `ouzziki` et un chemin de dossier du poste de Lhoussaine ; aucun mot de passe ni clé n'y apparaît.
 
-Une fois l'agent enrôlé, le scanneur de vulnérabilités de Wazuh a inventorié les paquets de la machine
-et croisé cet inventaire avec les bases de CVE connues. Résultat, sans aucune action de notre part :
+## 7. Conclusion
 
-![Vulnérabilités détectées sur l'agent](docs/workshop6/screenshots/graph-vulnerabilites.svg)
+Les preuves de Lhoussaine montrent que Wazuh détecte des événements SSH simulés (5710), corrèle des messages répétés (5712, niveau 10) et collecte une commande `sudo` légitime (5402). Ces observations illustrent la détection, mais elles ne décrivent pas une attaque réelle : les journaux SSH sont fictifs et l'activité `sudo` est une consultation de journal. L'interprétation d'une alerte dépend toujours du contexte.
 
-Ce résultat est intéressant pour deux raisons. D'abord parce qu'il **recoupe le workshop 5** : les
-mêmes paquets vulnérables, vus cette fois depuis la machine et non depuis l'image. Ensuite parce qu'il
-montre une limite du laboratoire : ces constats portent en grande partie sur le noyau de la machine
-hôte (`linux-image-7.0.0-42` et `-43`, 2 757 constats chacun) et **ne sont pas corrigeables sans
-redémarrer le poste de travail** — un correcteur qui lit ce graphique doit savoir qu'il décrit une
-machine de test, pas un serveur durci.
+## Sources
 
-## Incidents réels, et ce qu'ils ont appris
+- [Wazuh — tester les règles et décodeurs](https://documentation.wazuh.com/current/user-manual/ruleset/testing.html)
+- [Wazuh — détection d'une attaque par force brute](https://documentation.wazuh.com/current/proof-of-concept-guide/detect-brute-force-attack.html)
+- [Wazuh — configuration d'Active Response](https://documentation.wazuh.com/current/user-manual/capabilities/active-response/how-to-configure.html)
 
-Un déploiement qui se passe bien n'apprend rien. Ceux-ci ont coûté du temps et sont documentés dans
-[`docs/workshop6/plateforme/README.md`](docs/workshop6/plateforme/README.md) :
+## Contenu du dossier
 
-1. **Une release candidate récupérée sans le vouloir.** Trois conteneurs `healthy`, et pourtant
-   `/var/ossec/bin/agent_control` introuvable : la 5.0 avait changé toute l'arborescence. *Leçon : une
-   version se fige par tag, et se vérifie par digest.*
-2. **Un agent de la mauvaise génération.** L'agent 5.0 tentait de s'enrôler toutes les 60 secondes sur
-   le port **1517**, qui n'existe pas en 4.14. *Leçon : la version de l'agent doit être identique à
-   celle du manager.*
-3. **`find: command not found` pendant la génération des certificats.** Erreur bruyante, conséquence
-   nulle : les neuf certificats étaient bien écrits. *Leçon : vérifier le résultat, pas le message.*
-4. **Un mot de passe changé à moitié.** Modifier le compose sans que l'indexer ait accepté le nouveau
-   mot de passe coupe les alertes sans message d'erreur. *Leçon : un secret vit à trois endroits et
-   doit rester synchrone.*
-
-## Limites assumées
-
-1. **Agent et manager sur la même machine** — contrainte de mémoire (5,6 Gi disponibles). Une vraie
-   compromission de la cible n'est donc pas simulée.
-2. **Mot de passe du dashboard laissé par défaut**, valeur non consignée dans le dépôt ; l'interface
-   est exposée sur le réseau local.
-3. **Trois ports exposés sans nécessité** (`9200`, `55000`, `443`) : utiles en laboratoire, à restreindre
-   en production.
-4. **Règle `5712` (force brute) non déclenchée** : elle exige huit tentatives rapprochées du même
-   utilisateur.
-5. **Un seul agent** : la vue multi-agents du dashboard n'est pas démontrée.
-
-## Reproduire de zéro
-
-```bash
-sysctl -w vm.max_map_count=262144                  # sans ça, l'indexer refuse de démarrer
-git clone https://github.com/wazuh/wazuh-docker && cd wazuh-docker
-git checkout v4.14.10                              # épingler, ne pas rester sur main
-cd single-node && docker compose -f generate-indexer-certs.yml run --rm generator
-docker compose up -d
-docker compose logs --tail=30 wazuh.manager | grep -i "connection to backoff"   # attendre "established"
+```text
+workshop6-zineb/
+├── README.md
+└── screenshots/
+    ├── 01-ssh-rule-details.png
+    ├── 02-ssh-alert-details.png
+    ├── 03-ssh-correlation.png
+    ├── 04-sudo-event.png
+    └── 05-rule-and-mitre.png
 ```
-
-Puis installer l'agent **de la même version** que le manager :
-
-```bash
-sudo WAZUH_MANAGER='<adresse-hote>' WAZUH_AGENT_NAME='<nom-agent>' \
-  dpkg -i /tmp/wazuh-agent_4.14.10-1_amd64.deb
-sudo systemctl enable --now wazuh-agent
-```
-
-## Organisation Git
-
-| Branche | Rôle |
-|---|---|
-| `workshop6-wazuh-plateforme-lhoussaine` | volet 1 |
-| `workshop6-wazuh-detection-hasna` | volet 2 |
-| `workshop6-wazuh-reponse-zineb` | volet 3 |
-| `workshop6-Groupe8` | **intégration** — reçoit les fusions, personne n'y commite 
