@@ -19,7 +19,7 @@ La capture historique montre trois résultats pour `yt-dlp` version `2026.3.17` 
 
 Dans le détail de CVE-2026-50574, Wazuh affiche l’agent, le paquet `yt-dlp`, la version `2026.3.17`, un chemin Python et des références. Il qualifie cet élément de type `pypi` dans cette vue ; la provenance effective et la méthode de mise à jour doivent être vérifiées indépendamment.
 
-![Détails de la CVE et du paquet — capture historique de Lhoussaine](docs/workshop6/screenshots/02-cve-details.png)
+![Détails de la CVE et du paquet — capture historique de Lhoussaine]([docs/workshop6/screenshots/](https://github.com/ZinebHajaj/workshops-groupe8/tree/workshop6-cve-reponse-hasna/docs/workshop6)02-cve-details.png)
 
 ## 3. Analyse de CVE-2026-50574
 
