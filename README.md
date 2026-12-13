@@ -15,11 +15,11 @@ L’équipe utilise un seul environnement Wazuh existant sur le Linux de Lhoussa
 
 La capture historique montre trois résultats pour `yt-dlp` version `2026.3.17` sur l’agent `cible-ssh-01`, dont **CVE-2026-50574**. Les deux autres lignes sont des findings distincts et ne sont pas évaluées dans ce document.
 
-![Inventaire initial — capture historique de Lhoussaine](docs/workshop6/screenshots/01-vulnerability-inventory.png)
+![Inventaire initial — capture historique de Lhoussaine](docs/workshop6/01-vulnerability-inventory.png)
 
 Dans le détail de CVE-2026-50574, Wazuh affiche l’agent, le paquet `yt-dlp`, la version `2026.3.17`, un chemin Python et des références. Il qualifie cet élément de type `pypi` dans cette vue ; la provenance effective et la méthode de mise à jour doivent être vérifiées indépendamment.
 
-![Détails de la CVE et du paquet — capture historique de Lhoussaine]([docs/workshop6/screenshots/](https://github.com/ZinebHajaj/workshops-groupe8/tree/workshop6-cve-reponse-hasna/docs/workshop6)02-cve-details.png)
+![Détails de la CVE et du paquet — capture historique de Lhoussaine](docs/workshop6/02-cve-details.png)
 
 ## 3. Analyse de CVE-2026-50574
 
@@ -34,13 +34,13 @@ Dans le détail de CVE-2026-50574, Wazuh affiche l’agent, le paquet `yt-dlp`, 
 
 L’avis amont décrit un risque d’écriture arbitraire de fichiers lié à l’utilisation d’`aria2c` avec certains téléchargements fragmentés ; les conséquences dépendent des conditions indiquées dans l’avis. La présence du finding ne démontre pas qu’un téléchargement vulnérable a eu lieu ni qu’un code a été exécuté.
 
-![Sévérité, condition et références — capture historique de Lhoussaine](docs/workshop6/screenshots/03-cve-severity-reference.png)
+![Sévérité, condition et références — capture historique de Lhoussaine](docs/workshop6/03-cve-severity-reference.png)
 
 ## 4. Mise à jour et vérification historique
 
 Lors de la séance antérieure, Lhoussaine a mis à jour le paquet Ubuntu `yt-dlp` vers `2026.08.19-1~bpo26.04.1`. La capture suivante montre ensuite deux entrées de types différents dans l’inventaire Wazuh : le paquet Debian à cette version et une entrée Python à `2026.8.19`. Il faut distinguer les deux installations et vérifier leur provenance avant toute conclusion ou modification supplémentaire.
 
-![Versions après mise à jour dans l’inventaire — capture historique de Lhoussaine](docs/workshop6/screenshots/04-package-after-update.png)
+![Versions après mise à jour dans l’inventaire — capture historique de Lhoussaine](docs/workshop6/04-package-after-update.png)
 
 Une recherche ultérieure dans l’inventaire courant de cette séance ne renvoyait aucun résultat pour le filtre suivant :
 
@@ -48,7 +48,7 @@ Une recherche ultérieure dans l’inventaire courant de cette séance ne renvoy
 package.name: "yt-dlp" AND vulnerability.id: "CVE-2026-50574"
 ```
 
-![Aucun résultat pour le filtre de cette CVE — capture historique de Lhoussaine](docs/workshop6/screenshots/05-cve-search-after-update.png)
+![Aucun résultat pour le filtre de cette CVE — capture historique de Lhoussaine](docs/workshop6/05-cve-search-after-update.png)
 
 **Interprétation prudente :** la nouvelle version inventoriée et l’absence de résultat pour ce filtre suggèrent une remédiation de ce finding. Aucun événement « Solved » ou « Fixed » n’a été trouvé avec la recherche effectuée. On ne peut donc pas affirmer qu’un événement de résolution a été observé, ni que les autres CVE sont corrigées. Une recherche vide ne démontre pas que le système est exempt de vulnérabilités ; la couverture, la synchronisation et les correctifs rétroportés du fournisseur doivent aussi être vérifiés.
 
